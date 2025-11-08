@@ -43,13 +43,53 @@ const UploadCV = () => {
     setIsAnalyzing(true);
     toast.loading("Analyzing your CV with AI Agent...");
 
-    // Simulate API call
-    setTimeout(() => {
-      toast.dismiss();
-      toast.success("Analysis complete!");
-      navigate("/recommended-jobs");
-    }, 2500);
-  };
+
+
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
+
+        const response = await fetch("http://localhost:5000/api/parse_cv", {
+          method: "POST",
+          body: formData,
+        });
+
+        if (!response.ok) {
+          throw new Error("Backend error");
+        }
+
+        const data = await response.json();
+        console.log("Extracted Metadata:", data);
+
+        // ✅ Store metadata for the next pages (simple integration)
+        localStorage.setItem("userData", JSON.stringify(data));
+
+        toast.dismiss();
+        toast.success("Analysis complete!");
+        navigate("/recommended-jobs");
+
+      } catch (err) {
+        console.error("Error analyzing CV:", err);
+        toast.dismiss();
+
+        // Temporary mock data in case of failure
+        
+          // ⚙️ Temporary mock data (safe fallback)
+        const mockData = {
+          emails: ["amalia@example.com"],
+          phones: ["+31 612345678"],
+          education: ["MSc Artificial Intelligence, TU Delft"],
+          skills: ["AI", "Python", "Finance"],
+        };
+
+        // ✅ Use mock data for now
+        localStorage.setItem("userData", JSON.stringify(mockData));
+        toast.info("Backend not available — using mock data instead.");
+        navigate("/recommended-jobs");
+      } finally {
+        setIsAnalyzing(false);
+      }
+    };
 
   return (
     <div className="min-h-screen bg-background">
